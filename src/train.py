@@ -1,4 +1,5 @@
 import torch
+from sklearn.metrics import recall_score
 
 
 def train_one_epoch(model, loader, optimizer, criterion, device):
@@ -26,11 +27,19 @@ def train_one_epoch(model, loader, optimizer, criterion, device):
 
 
 def validate_one_epoch(model, loader, criterion, device):
-    """Run one validation epoch (no gradient updates). Returns (avg_loss, accuracy)."""
+    """Run one validation epoch (no gradient updates).
+
+    Returns (avg_loss, accuracy, all_preds, all_labels) — predictions and
+    labels are returned as plain lists so per-class recall can be computed
+    afterward (recall isn't something you can average batch-by-batch the
+    way loss/accuracy are).
+    """
     model.eval()
     running_loss = 0.0
     correct = 0
     total = 0
+    all_preds = []
+    all_labels = []
 
     with torch.no_grad():
         for images, labels in loader:
@@ -43,7 +52,21 @@ def validate_one_epoch(model, loader, criterion, device):
             correct += (preds == labels).sum().item()
             total += labels.size(0)
 
-    return running_loss / total, correct / total
+            all_preds.extend(preds.cpu().numpy())
+            all_labels.extend(labels.cpu().numpy())
+
+    epoch_loss = running_loss / total
+    epoch_acc = correct / total
+    return epoch_loss, epoch_acc, all_preds, all_labels
+
+
+def compute_recall(labels, preds, num_classes=3):
+    """Per-class recall as an array, e.g. [recall_normal, recall_no_opacity, recall_opacity].
+
+    Class 2 (Lung Opacity) is the one that matters most for model selection —
+    missing real pneumonia is the costly error for this project.
+    """
+    return recall_score(labels, preds, labels=list(range(num_classes)), average=None, zero_division=0)
 
 
 def train_model(model, train_loader, val_loader, optimizer, criterion, device, num_epochs=5):
@@ -52,7 +75,7 @@ def train_model(model, train_loader, val_loader, optimizer, criterion, device, n
 
     for epoch in range(num_epochs):
         train_loss, train_acc = train_one_epoch(model, train_loader, optimizer, criterion, device)
-        val_loss, val_acc = validate_one_epoch(model, val_loader, criterion, device)
+        val_loss, val_acc, val_preds, val_labels = validate_one_epoch(model, val_loader, criterion, device)
 
         history['train_loss'].append(train_loss)
         history['train_acc'].append(train_acc)
