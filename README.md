@@ -8,7 +8,7 @@ Deep learning pipeline for detecting pneumonia from chest X-ray images, built on
 - **Task**: 3-class classification (Normal / No Lung Opacity–Not Normal / Lung Opacity) from chest X-ray DICOM images
 - **Model**: DenseNet121 (transfer learning, ImageNet-pretrained), fully fine-tuned
 - **Model selection**: Lung Opacity F2 score, not accuracy (see [Key Technical Decisions](#key-technical-decisions))
-- **Explainability**: Grad-CAM visualizations for clinically meaningful predictions
+- **Explainability**: hand-written Grad-CAM, checked against radiologist bounding boxes (see [Explainability](#explainability-grad-cam))
 - **Deployment**: Streamlit app for interactive demo
 
 ## Results
@@ -37,6 +37,33 @@ Held-out **test set** (4,003 patients), never used for training or model selecti
 Figures: `outputs/figures/` (confusion matrices, ROC curves, strategy comparison, loss curves).
 Raw numbers: `outputs/metrics/val_metrics.json`, `test_metrics.json`, `phase4_histories.json`.
 
+## Explainability (Grad-CAM)
+
+Grad-CAM heatmaps on DenseNet121's last conv block (7×7), implemented by hand in `src/gradcam.py`.
+I verified it two ways: the re-implemented forward pass reproduces the model's logits exactly, and Grad-CAM
+matches classic CAM to within 4e-7, which it should because DenseNet ends in global-average-pool + one Linear layer.
+
+**Does the model look at the opacity?** The model never saw a bounding box during training; it learned from class labels only.
+I checked its Lung Opacity heatmaps against RSNA's radiologist boxes on all 902 val Lung Opacity patients:
+
+| Metric | Value | Chance level |
+|---|---|---|
+| Heat inside the boxes | 25.8% | 12.4% (box area) |
+| Median lift (heat share ÷ box area) | **2.21** | 1.0 |
+| Pointing game (hottest pixel inside a box) | **37.7%** | 12.4% |
+
+- **Caught pneumonia is driven by the lungs, not by shortcuts:** only 1% of correctly predicted cases peak off-anatomy
+  (on the image border).
+- **Missed pneumonia comes in two kinds.** About 70% of misses look near the right place but the opacity is small:
+  missed boxes cover 6% of the image vs 13.5% for caught ones. About 30% never find the opacity.
+- **Known confound:** when the model finds no opacity, the leftover Lung Opacity evidence often sits on the "PORTABLE"
+  or laterality text marker. Portable films come from sicker patients, so the text correlates with pneumonia.
+  This association is weak and doesn't drive positive predictions, but it is a reason to validate on another hospital's data.
+- When Lung Opacity is predicted as No Opacity/Not Normal, the heat is usually still on the opacity: the model finds
+  the abnormality and picks the wrong abnormal label.
+
+Figures: `outputs/figures/gradcam_*.png`. Numbers: `outputs/metrics/gradcam_localization_val.json` / `.csv`.
+
 ## Motivation
 
 This project explores medical image classification end-to-end:
@@ -56,7 +83,7 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 │   ├── 02_dataset_pipeline.ipynb      # DICOM Dataset class, transforms, caching
 │   ├── 03_model_training.ipynb        # DenseNet121, frozen/fine-tune/progressive comparison by LO F2
 │   ├── 04_evaluation_metrics.ipynb    # confusion matrix, classification report, ROC/AUC, final test
-│   ├── 05_gradcam_explainability.ipynb
+│   ├── 05_gradcam_explainability.ipynb  # Grad-CAM, per-class gallery, bounding-box localisation check
 │   └── 06_visualize_predictions.ipynb
 ├── src/
 │   ├── preprocessing.py   # label mapping, patient-level label resolution, caching, transforms
@@ -65,7 +92,7 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 │   ├── model.py           # DenseNet121 w/ freeze/fine-tune toggle
 │   ├── train.py           # epoch loops, per-class recall + LO F2, best-epoch checkpointing, early stopping
 │   ├── evaluate.py        # predictions, metrics, confusion matrix + ROC plots
-│   └── gradcam.py         # (Phase 5)
+│   └── gradcam.py         # hand-written Grad-CAM (no hooks), CAM cross-check, box-localisation metrics, overlays
 ├── configs/
 │   └── config.yaml
 ├── app/
@@ -142,7 +169,7 @@ from `src/` for reusable pipeline code.
 - ✅ **Phase 2**: DICOM dataset pipeline, transforms, augmentation, caching, bbox validation
 - ✅ **Phase 3**: Model architecture, freeze/fine-tune/progressive-unfreeze comparison
 - ✅ **Phase 4**: F2-based model selection, best-epoch checkpointing, early stopping, evaluation (confusion matrix, ROC/AUC, final test)
-- ⬜ Phase 5: Grad-CAM explainability
+- ✅ **Phase 5**: Grad-CAM explainability, verified against CAM, bounding-box localisation check (lift 2.2×, pointing game 3×)
 - ⬜ Phase 6: Deployment (Streamlit app)
 
 ## Demo

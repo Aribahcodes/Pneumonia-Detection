@@ -1,0 +1,40 @@
+{
+  "all_lung_opacity": {
+    "n": 902,
+    "energy_in_box_mean": 0.25753496622516625,
+    "box_area_mean": 0.12353469225134622,
+    "lift_median": 2.2061020019673525,
+    "pointing_game_hit_rate": 0.376940133037694,
+    "pointing_game_random_baseline": 0.12353469225134622
+  },
+  "predicted_lung_opacity": {
+    "n": 762,
+    "energy_in_box_mean": 0.28129591943825694,
+    "box_area_mean": 0.13510317697452998,
+    "lift_median": 2.203121214884596,
+    "pointing_game_hit_rate": 0.40288713910761154,
+    "pointing_game_random_baseline": 0.13510317697452998
+  },
+  "missed (predicted other class)": {
+    "n": 140,
+    "energy_in_box_mean": 0.1282074923082012,
+    "box_area_mean": 0.06056908254373178,
+    "lift_median": 2.2393099946484916,
+    "pointing_game_hit_rate": 0.2357142857142857,
+    "pointing_game_random_baseline": 0.06056908254373178
+  },
+  "shortcut_check": {
+    "missed": {
+      "n": 140,
+      "peak_on_border": 0.2928571429,
+      "zero_heat_in_box": 0.2928571429,
+      "mean_prob_lo": 0.2744657258
+    },
+    "predicted LO": {
+      "n": 762,
+      "peak_on_border": 0.0104986877,
+      "zero_heat_in_box": 0.0026246719,
+      "mean_prob_lo": 0.8105120505
+    }
+  }
+}
