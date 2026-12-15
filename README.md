@@ -97,7 +97,7 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 ├── configs/
 │   └── config.yaml
 ├── app/
-│   ├── streamlit_app.py   # Streamlit demo: upload → prediction + Grad-CAM overlay
+│   ├── streamlit_app.py   # Streamlit demo: upload → prediction + confidence, X-ray beside Grad-CAM
 │   └── requirements.txt   # slim CPU-only dependencies for the deployed app
 ├── models/     # saved checkpoints (gitignored)
 └── outputs/    # figures and metrics for writeup
@@ -189,11 +189,8 @@ and checks its SHA-256, so the app always runs the exact checkpoint the metrics 
 
 ![App pipeline preview](outputs/figures/app_pipeline_preview_val.png)
 
-Upload a frontal chest X-ray (DICOM, PNG or JPG) to get:
-- the predicted class with probabilities for all three classes
-- a Grad-CAM overlay (choose which class it explains, adjust its opacity)
-- warnings learned from evaluation: heatmap peak off the lungs (the Phase 5 text-marker confound),
-  non-frontal DICOM views, and the known confusion between the two abnormal classes
+Upload a frontal chest X-ray (DICOM, PNG or JPG) to get the predicted class with the model's confidence,
+and the X-ray side by side with its Grad-CAM heatmap.
 
 **Deployment decisions**
 - **Train-serve parity:** the app's preprocessing (`src/inference.py`) reproduces the training pipeline step for step.
