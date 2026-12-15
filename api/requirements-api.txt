@@ -1,0 +1,23 @@
+# Dependencies for the FastAPI service (api/).
+#
+# The name is different from the other two on purpose, so it can't overwrite them:
+#   requirements.txt          (repo root) local development, notebooks, training
+#   app/requirements.txt      the deployed Streamlit app
+#   api/requirements-api.txt  this file
+#
+# torch and torchvision are NOT listed on purpose. Locally you have the CUDA build,
+# and pinning the CPU build here would replace it. The Docker image (Phase 8)
+# installs the CPU build in its own step.
+
+# Web layer: pinned to the exact versions the tests were run with
+fastapi==0.162.5
+uvicorn==0.54.0
+python-multipart==0.0.32      # lets FastAPI read file uploads
+pydantic-settings==2.15.0     # settings from environment variables
+
+# Needed by src/ (unpinned, so an existing environment keeps the versions it has)
+numpy
+pandas
+pydicom
+pillow
+matplotlib

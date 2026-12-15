@@ -11,7 +11,7 @@ Deep learning pipeline for detecting pneumonia from chest X-ray images, built on
 - **Model**: DenseNet121 (transfer learning, ImageNet-pretrained), fully fine-tuned
 - **Model selection**: Lung Opacity F2 score, not accuracy (see [Key Technical Decisions](#key-technical-decisions))
 - **Explainability**: hand-written Grad-CAM, checked against radiologist bounding boxes (see [Explainability](#explainability-grad-cam))
-- **Deployment**: Streamlit app for interactive demo
+- **Deployment**: Streamlit app for interactive demo, FastAPI service for other software to call (see [API](#api))
 
 ## Results
 
@@ -101,6 +101,15 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 ├── app/
 │   ├── streamlit_app.py   # Streamlit demo: upload → prediction + confidence, X-ray beside Grad-CAM
 │   └── requirements.txt   # slim CPU-only dependencies for the deployed app
+├── api/
+│   ├── main.py            # FastAPI service: /predict, /health, model loaded once at startup
+│   ├── uploads.py         # upload checks: file type from content, size, unsupported images -> clear 4xx errors
+│   ├── schemas.py         # response models (the JSON contract)
+│   ├── settings.py        # configuration from environment variables
+│   └── requirements-api.txt   # API dependencies (without torch)
+├── tests/
+│   ├── test_api.py        # API tests (pytest + FastAPI TestClient)
+│   └── requirements-test.txt
 ├── models/     # saved checkpoints (gitignored)
 └── outputs/    # figures and metrics for writeup
 ```
@@ -176,6 +185,32 @@ streamlit run app/streamlit_app.py
 If `models/model_finetune.pt` isn't there, the app downloads it from the GitHub Release on first start
 and checks its SHA-256, so the app always runs the exact checkpoint the metrics above describe.
 
+## API
+
+A FastAPI service in `api/` exposes the model to other software. It imports all model logic from `src/`,
+so it gives the same predictions as the Streamlit app (checked in `tests/test_api.py`).
+
+```bash
+python -m pip install -r api/requirements-api.txt -r tests/requirements-test.txt
+python -m uvicorn api.main:app --no-access-log      # then open http://localhost:8000/docs
+python -m pytest tests -v
+```
+
+| Endpoint | What it does |
+|---|---|
+| `POST /predict` | Takes one DICOM, PNG or JPG (multipart field `file`). Returns `pred_name`, `confidence`, `probs`, `peak_on_border`, `xray_png_base64`, `gradcam_png_base64` |
+| `GET /health` | Reports that the model is loaded, and the SHA-256 of the checkpoint in use |
+
+- **Errors:** 400 empty file, 413 too large, 415 wrong file type, 422 unreadable or unsuitable
+  (damaged, blank, multi-frame DICOM, 16-bit PNG).
+- **`peak_on_border`:** true when the heatmap peaks on the image border, a sign the model may be reacting to a text
+  marker and not the lungs (see [Explainability](#explainability-grad-cam)).
+- **Settings** (environment variables): `MODEL_PATH`, `MODEL_URL`, `MODEL_SHA256`, `DEVICE`, `MAX_UPLOAD_MB`,
+  `MAX_MEGAPIXELS`, `CORS_ORIGINS`, `LOG_LEVEL`. Defaults are in `api/settings.py`.
+- **Privacy:** uploads are not kept (files over 1 MB pass through a temporary file that is deleted after the request),
+  and filenames are never logged because they can contain patient names.
+- **Not checked:** whether the image is actually a frontal chest X-ray. The model returns a class for any picture.
+
 ## Status
 
 - ✅ **Phase 1**: Dataset setup, EDA, label resolution, stratified split
@@ -184,6 +219,7 @@ and checks its SHA-256, so the app always runs the exact checkpoint the metrics 
 - ✅ **Phase 4**: F2-based model selection, best-epoch checkpointing, early stopping, evaluation (confusion matrix, ROC/AUC, final test)
 - ✅ **Phase 5**: Grad-CAM explainability, verified against CAM, bounding-box localisation check (lift 2.2×, pointing game 3×)
 - ✅ **Phase 6**: Streamlit app (DICOM/PNG/JPG upload → prediction + Grad-CAM), train-serve parity check, deployed on Streamlit Community Cloud
+- ✅ **Phase 7**: FastAPI service (`/predict`, `/health`), upload validation, request logging, tests
 
 ## Demo
 

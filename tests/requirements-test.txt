@@ -1,0 +1,3 @@
+# Extra packages for running the tests. Not needed by the running service.
+pytest==9.2.0
+httpx2==2.14.0           # FastAPI's TestClient sends its requests with this
