@@ -84,7 +84,7 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 │   ├── 03_model_training.ipynb        # DenseNet121, frozen/fine-tune/progressive comparison by LO F2
 │   ├── 04_evaluation_metrics.ipynb    # confusion matrix, classification report, ROC/AUC, final test
 │   ├── 05_gradcam_explainability.ipynb  # Grad-CAM, per-class gallery, bounding-box localisation check
-│   └── 06_visualize_predictions.ipynb
+│   └── 06_visualize_predictions.ipynb   # train-serve parity check for the app pipeline, prediction preview
 ├── src/
 │   ├── preprocessing.py   # label mapping, patient-level label resolution, caching, transforms
 │   ├── dataset.py         # DICOM-aware PyTorch Dataset (cache-enabled)
@@ -92,11 +92,13 @@ specifically for its DICOM format, bounding-box annotations, and clinical proven
 │   ├── model.py           # DenseNet121 w/ freeze/fine-tune toggle
 │   ├── train.py           # epoch loops, per-class recall + LO F2, best-epoch checkpointing, early stopping
 │   ├── evaluate.py        # predictions, metrics, confusion matrix + ROC plots
-│   └── gradcam.py         # hand-written Grad-CAM (no hooks), CAM cross-check, box-localisation metrics, overlays
+│   ├── gradcam.py         # hand-written Grad-CAM (no hooks), CAM cross-check, box-localisation metrics, overlays
+│   └── inference.py       # single-image inference for the app: upload reading, training-identical preprocessing, model download + SHA-256 check
 ├── configs/
 │   └── config.yaml
 ├── app/
-│   └── streamlit_app.py
+│   ├── streamlit_app.py   # Streamlit demo: upload → prediction + Grad-CAM overlay
+│   └── requirements.txt   # slim CPU-only dependencies for the deployed app
 ├── models/     # saved checkpoints (gitignored)
 └── outputs/    # figures and metrics for writeup
 ```
@@ -163,6 +165,15 @@ pip install ipykernel   # to run the notebooks in VS Code / Jupyter
 Run notebooks in order (`01` → `06`) for the full pipeline walkthrough, or import directly
 from `src/` for reusable pipeline code.
 
+**Run the app locally** (from the repo root):
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+If `models/model_finetune.pt` isn't there, the app downloads it from the GitHub Release on first start
+and checks its SHA-256, so the app always runs the exact checkpoint the metrics above describe.
+
 ## Status
 
 - ✅ **Phase 1**: Dataset setup, EDA, label resolution, stratified split
@@ -170,8 +181,24 @@ from `src/` for reusable pipeline code.
 - ✅ **Phase 3**: Model architecture, freeze/fine-tune/progressive-unfreeze comparison
 - ✅ **Phase 4**: F2-based model selection, best-epoch checkpointing, early stopping, evaluation (confusion matrix, ROC/AUC, final test)
 - ✅ **Phase 5**: Grad-CAM explainability, verified against CAM, bounding-box localisation check (lift 2.2×, pointing game 3×)
-- ⬜ Phase 6: Deployment (Streamlit app)
+- ✅ **Phase 6**: Streamlit app (DICOM/PNG/JPG upload → prediction + Grad-CAM), train-serve parity check, deployed on Streamlit Community Cloud
 
 ## Demo
 
-_(Streamlit app link to be added after deployment)_
+**Live app:** _(add your Streamlit URL here)_
+
+![App pipeline preview](outputs/figures/app_pipeline_preview_val.png)
+
+Upload a frontal chest X-ray (DICOM, PNG or JPG) to get:
+- the predicted class with probabilities for all three classes
+- a Grad-CAM overlay (choose which class it explains, adjust its opacity)
+- warnings learned from evaluation: heatmap peak off the lungs (the Phase 5 text-marker confound),
+  non-frontal DICOM views, and the known confusion between the two abnormal classes
+
+**Deployment decisions**
+- **Train-serve parity:** the app's preprocessing (`src/inference.py`) reproduces the training pipeline step for step.
+  `notebooks/06` confirms it on 100 val patients: tensor difference 0.0, probability difference 0.0.
+- **Model hosting:** checkpoints are gitignored. The deployed app fetches `model_finetune.pt` (28 MB) from a GitHub Release
+  and verifies its SHA-256 before loading.
+- **CPU-only build:** `app/requirements.txt` installs CPU PyTorch; the default CUDA build is ~2 GB and the cloud host has no GPU.
+- **Not a medical device:** this is a portfolio demo and must not be used for diagnosis.

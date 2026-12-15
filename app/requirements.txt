@@ -1,0 +1,13 @@
+# Dependencies for the DEPLOYED Streamlit app only (Streamlit Community Cloud reads
+# the requirements file next to the app first). CPU-only PyTorch: the cloud has no
+# GPU, and the default CUDA build is ~2 GB too big to install there.
+# Local development uses the root requirements.txt instead.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+torchvision==0.20.1+cpu
+streamlit>=1.50
+pydicom
+numpy
+pandas
+pillow
+matplotlib
