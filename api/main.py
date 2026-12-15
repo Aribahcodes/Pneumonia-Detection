@@ -133,7 +133,7 @@ def predict(request: Request, file: UploadFile = File(description='Chest X-ray: 
     """Classify one chest X-ray and explain the prediction with Grad-CAM.
 
     Returns 422 if the file is the right type but can't be used (damaged, blank,
-    several frames, 16-bit PNG).
+    several frames).
     """
     if file.size > settings.max_upload_bytes:
         raise HTTPException(413, too_large_message())

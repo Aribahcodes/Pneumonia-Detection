@@ -56,10 +56,6 @@ def _check_image_header(data, max_megapixels):
     """Checks for PNG/JPG. Image.open reads only the header at this point."""
     img = Image.open(BytesIO(data))
     _check_pixel_count(*img.size, max_megapixels)
-    if img.mode.startswith(('I', 'F')):
-        # read_upload uses Pillow's convert('L'), which clips 16-bit values at 255.
-        # Almost every pixel turns white and the prediction would be meaningless.
-        raise HTTPException(422, '16-bit PNGs are not supported. Send the original DICOM or an 8-bit PNG.')
 
 
 def read_xray(data, max_megapixels):

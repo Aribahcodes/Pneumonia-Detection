@@ -119,8 +119,13 @@ def read_upload(file_bytes, filename):
         info = {'format': 'DICOM', 'photometric': photometric,
                 'view': getattr(ds, 'ViewPosition', 'unknown')}
     else:
-        img = Image.open(BytesIO(file_bytes)).convert('L')
-        gray = np.asarray(img)
+        img = Image.open(BytesIO(file_bytes))
+        if img.mode.startswith(('I', 'F')):
+            # 16-bit PNG: scale it like a 16-bit DICOM. convert('L') would clip every
+            # value above 255 to white and wipe out the image.
+            gray = to_uint8(np.asarray(img))
+        else:
+            gray = np.asarray(img.convert('L'))
         info = {'format': suffix.lstrip('.').upper(), 'photometric': 'n/a', 'view': 'unknown'}
     info['original_size'] = gray.shape
     return gray, info

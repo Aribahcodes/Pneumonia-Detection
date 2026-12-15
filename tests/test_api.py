@@ -127,6 +127,15 @@ def test_monochrome1_is_inverted(client):
     assert inverted['probs'] == pytest.approx(normal['probs'], abs=1e-6)
 
 
+def test_16bit_png_matches_16bit_dicom(client):
+    """Regression test: 16-bit PNGs used to be clipped to almost pure white."""
+    pixels = smooth_image().astype(np.uint16) * 16
+    png = post(client, image_bytes(pixels), 'xray16.png').json()
+    dicom = post(client, dicom_bytes(pixels), 'xray16.dcm').json()
+    assert png['probs'] == pytest.approx(dicom['probs'], abs=1e-6)
+    assert png['xray_png_base64'] == dicom['xray_png_base64']
+
+
 # ---------------------------------------------------------------------------
 # Bad requests: each must give a clear 4xx, never a 500
 # ---------------------------------------------------------------------------
@@ -136,11 +145,10 @@ def test_monochrome1_is_inverted(client):
     (b'just some text', 'notes.txt', 415, 'Unsupported'),
     (b'just some text', 'fake.png', 415, 'Unsupported'),
     (image_bytes(smooth_image())[:500], 'cut.png', 422, 'damaged'),
-    (image_bytes(smooth_image().astype(np.uint16) * 256), '16bit.png', 422, '16-bit'),
     (image_bytes(np.zeros((300, 300), np.uint8)), 'black.png', 422, 'blank'),
     (dicom_bytes(np.stack([smooth_image()] * 3), frames=3), 'video.dcm', 422, 'frames'),
     (dicom_bytes(smooth_image(), syntax=JPEGLosslessSV1), 'lossless.dcm', 422, 'compression'),
-], ids=['empty', 'text', 'text-named-png', 'truncated', 'png-16bit', 'blank', 'multi-frame', 'bad-compression'])
+], ids=['empty', 'text', 'text-named-png', 'truncated', 'blank', 'multi-frame', 'bad-compression'])
 def test_bad_upload(client, data, filename, status, message):
     r = post(client, data, filename)
     assert r.status_code == status, r.text

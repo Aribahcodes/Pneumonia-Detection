@@ -202,7 +202,7 @@ python -m pytest tests -v
 | `GET /health` | Reports that the model is loaded, and the SHA-256 of the checkpoint in use |
 
 - **Errors:** 400 empty file, 413 too large, 415 wrong file type, 422 unreadable or unsuitable
-  (damaged, blank, multi-frame DICOM, 16-bit PNG).
+  (damaged, blank, multi-frame DICOM).
 - **`peak_on_border`:** true when the heatmap peaks on the image border, a sign the model may be reacting to a text
   marker and not the lungs (see [Explainability](#explainability-grad-cam)).
 - **Settings** (environment variables): `MODEL_PATH`, `MODEL_URL`, `MODEL_SHA256`, `DEVICE`, `MAX_UPLOAD_MB`,
