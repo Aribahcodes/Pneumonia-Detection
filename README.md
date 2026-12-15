@@ -3,6 +3,8 @@
 Deep learning pipeline for detecting pneumonia from chest X-ray images, built on the
 [RSNA Pneumonia Detection Challenge](https://www.kaggle.com/c/rsna-pneumonia-detection-challenge) dataset.
 
+**Live demo:** https://pneumonia-detection-mlp.streamlit.app/
+
 ## Project Overview
 
 - **Task**: 3-class classification (Normal / No Lung Opacity–Not Normal / Lung Opacity) from chest X-ray DICOM images
@@ -185,7 +187,7 @@ and checks its SHA-256, so the app always runs the exact checkpoint the metrics 
 
 ## Demo
 
-**Live app:** _(add your Streamlit URL here)_
+**Live app:** [pneumonia-detection-mlp.streamlit.app](https://pneumonia-detection-mlp.streamlit.app/)
 
 ![App pipeline preview](outputs/figures/app_pipeline_preview_val.png)
 
